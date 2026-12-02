@@ -44,9 +44,9 @@ the C ABI and header as they were. `0.1.0` to `0.1.3` pin the renderer at
 `0.7.2`, and `0.1.4` at `0.7.3`. Source release
 tags (`vX.Y.Z`) and crate versions are numbered separately; each release's
 notes say which crate version it owns: `v0.1.0` owns crate 0.1.0 and
-`v0.2.0` owns crate 0.1.1, and `v0.3.0` owns crate 0.1.2; crates 0.1.3 and
-0.1.4 are each owned by the source release cut by merging the change that
-introduced it.
+`v0.2.0` owns crate 0.1.1, `v0.3.0` owns crate 0.1.2 and `v0.4.0` owns crate
+0.1.3; crate 0.1.4 is owned by the source release cut by merging the change
+that introduced it.
 
 ### 0.1.4
 
@@ -57,7 +57,11 @@ that also pins renderer crates itself moves those pins to `=0.7.3` with it.
 - **Renderer `0.7.3`** (`tilewright-ui-render`). The renderer crates move from
   `=0.7.2` to `=0.7.3`. In `tilewright-render-ui` that moves text layout from
   Parley `0.12` to `0.13`, and the layout now sets the paragraph alignment
-  before breaking lines. No public API changes. See
+  before breaking lines. Parley `0.13` holds the ICU crates at `2.3.0`, so the
+  renderer's grapheme, line-break and property data move back from Unicode 18
+  (CLDR 49) to Unicode 17 (CLDR 48.2.1): characters new in Unicode 18 segment as
+  unassigned. That matches the Unicode 17 tables `tilewright-ui` already uses
+  through `unicode-segmentation`. No public API changes. See
   [renderer dependency provenance](#renderer-dependency-provenance).
 - `tilewright-ui` and `tilewright-app` change only their version.
 
