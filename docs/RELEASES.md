@@ -7,16 +7,16 @@ other package `publish = false`. Releases and publication run as
 [RELEASING.md](RELEASING.md) describes; the owner's one-time first-publication
 steps are in [CRATE-FIRST-PUBLICATION.md](CRATE-FIRST-PUBLICATION.md). From
 0.1.1 on, a new crate version reaches crates.io through trusted publishing
-alone, with no stored token. The renderer crates are pinned at exactly `0.7.2`
+alone, with no stored token. The renderer crates are pinned at exactly `0.7.3`
 through a committed registry-only `Cargo.lock`.
 
 ## What is published
 
 | Package | Direct shared-library dependencies | crates.io |
 | --- | --- | --- |
-| `tilewright-ui` | Unicode segmentation | Published, `0.1.0` to `0.1.2`; `0.1.3` with the release that owns it |
-| `tilewright-app` | `tilewright-ui` | Published, `0.1.0` to `0.1.2`; `0.1.3` with the release that owns it |
-| `tilewright-ui-render` | `tilewright-ui`, released renderer `0.7.2` APIs | Published, `0.1.0` to `0.1.2`; `0.1.3` with the release that owns it |
+| `tilewright-ui` | Unicode segmentation | Published, `0.1.0` to `0.1.3`; `0.1.4` with the release that owns it |
+| `tilewright-app` | `tilewright-ui` | Published, `0.1.0` to `0.1.3`; `0.1.4` with the release that owns it |
+| `tilewright-ui-render` | `tilewright-ui`, released renderer `0.7.3` APIs | Published, `0.1.0` to `0.1.3`; `0.1.4` with the release that owns it |
 | `tilewright-ui-ffi` | `tilewright-ui`, `tilewright-app`; optional UI renderer | Not published; the C library and header are a separate track |
 
 The native demo (`tilewright-ui-native-demo`) and the browser adapter
@@ -40,11 +40,26 @@ Windows.
 ## Crate versions
 
 What each crate version changes for a host, newest first. Every entry keeps
-the renderer at `0.7.2` and the C ABI and header as they were. Source release
+the C ABI and header as they were. `0.1.0` to `0.1.3` pin the renderer at
+`0.7.2`, and `0.1.4` at `0.7.3`. Source release
 tags (`vX.Y.Z`) and crate versions are numbered separately; each release's
 notes say which crate version it owns: `v0.1.0` owns crate 0.1.0 and
-`v0.2.0` owns crate 0.1.1, and `v0.3.0` owns crate 0.1.2; crate 0.1.3 is owned
-by the source release cut by merging the change that introduced it.
+`v0.2.0` owns crate 0.1.1, and `v0.3.0` owns crate 0.1.2; crates 0.1.3 and
+0.1.4 are each owned by the source release cut by merging the change that
+introduced it.
+
+### 0.1.4
+
+A patch release: nothing is removed or changed in meaning, so a host on 0.1.3
+can move to `=0.1.4` (all three crates together) without code changes. A host
+that also pins renderer crates itself moves those pins to `=0.7.3` with it.
+
+- **Renderer `0.7.3`** (`tilewright-ui-render`). The renderer crates move from
+  `=0.7.2` to `=0.7.3`. In `tilewright-render-ui` that moves text layout from
+  Parley `0.12` to `0.13`, and the layout now sets the paragraph alignment
+  before breaking lines. No public API changes. See
+  [renderer dependency provenance](#renderer-dependency-provenance).
+- `tilewright-ui` and `tilewright-app` change only their version.
 
 ### 0.1.3
 
@@ -137,25 +152,40 @@ The first publication.
 
 ## Renderer dependency provenance
 
-Renderer `0.7.2` was published from immutable source release `v1.29.0`
-(release ID `449670579`), revision
-`f1afc4d25f1c0b6203bba47135000c4f6c8d72ea`. Its `crate-release.json` SHA-256 is
-`de8c7893e7d52deb52a35c6cdf4639ce13dcfe1eb2ac90554e82e099ba35d41c`.
+Renderer `0.7.3` was published from immutable source release `v1.30.0`
+(release ID `454973852`), revision
+`692e800e3e4ddfe2a3f269de792e7f825390e794`. Its `crate-release.json` SHA-256 is
+`5b0cc6e6fb22abc5018aea6acd2fa961353d4454e057ceebd01bc92bbeea0735`.
 All eight released crate archive digests match the release manifest, its
 `SHA256SUMS` and the crates.io sparse-index checksums, with owner `zoeyrose`
-(registry user ID `437663`). Every intra-family dependency requires `=0.7.2`.
+(registry user ID `437663`). Every intra-family dependency requires `=0.7.3`.
 
-The lock contains seven family packages, all from crates.io at `0.7.2` with the
+The lock contains seven family packages, all from crates.io at `0.7.3` with the
 verified archive checksums. The eighth, `tilewright-render-sdl3`, is pinned in
 workspace dependencies but unused by current workspace packages; its index
 entry requires `sdl3 ^0.22.1`, matching the native example's direct `=0.22.1`.
 
-`0.7.2` changes no public API and no rendering. In `tilewright-render-ui`, a
+`0.7.3` changes no public API. Its one source change is in
+`tilewright-render-ui`'s text layout: Parley moves from `=0.12.0` to `=0.13.0`,
+and the layout sets the paragraph alignment (start, which right-aligns a
+right-to-left paragraph) before breaking lines instead of aligning after
+breaking. No other crate's source and no other external requirement changes.
+The renderer's own move to wgpu and naga `30.0.2` and pollster `1.0.3` is in its
+lockfile only; its crates still require `30.0.1` and `1.0.1`, so this lock keeps
+wgpu, naga and pollster as they were. The lockfile delta is the seven family
+versions and checksums; Parley's crates (`parley`, `parley_data`,
+`parley_emoji`, `parley_engine`, `fontique`) to `0.13.0` and `harfrust` from
+`0.12.0` to `0.15.0`; a second `read-fonts` (`0.46.0`) and `skrifa` (`0.49.0`)
+beside the versions `swash` uses; and the ICU crates that Parley's
+`icu_segmenter ~2.3.0` requirement holds at `2.3.0` instead of `2.4.0`, as in
+the renderer's own lock.
+
+`0.7.2` changed no public API and no rendering. In `tilewright-render-ui`, a
 text system now keeps an unchanged atlas's exact identity per atlas ID,
 whatever other IDs were compiled in between, for a small fixed number of
 recently used IDs; `0.7.1` kept it only when the previous compile used the same
-ID. No other crate's source changes. Its external dependency requirements and
-features equal `0.7.1`'s, so the lockfile delta is the seven family versions and
+ID. No other crate's source changed. Its external dependency requirements and
+features equal `0.7.1`'s, so its lockfile delta was the seven family versions and
 checksums alone.
 
 `0.7.1` changed no public API and no rendering. It added tests inside the
@@ -185,7 +215,7 @@ reservation.
 
 ## Required evidence before publication
 
-1. The committed lock resolves the published renderer `0.7.2` crates from the
+1. The committed lock resolves the published renderer `0.7.3` crates from the
    registry. A task-local renderer patch or generated candidate lock is not
    registry-consumer evidence.
 2. Reconcile implemented APIs with the documented contracts; retain independent

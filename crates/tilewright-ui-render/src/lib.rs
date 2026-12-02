@@ -689,7 +689,7 @@ impl CompiledFrame {
     }
 }
 /// One quad's raster samples in a `width` by `height` scene, counted as
-/// `tilewright-scene` 0.7.2 counts them against
+/// `tilewright-scene` 0.7.3 counts them against
 /// `SceneLimits::maximum_raster_samples` (its documented rule: an aligned
 /// quad's box, or both triangles' boxes, clipped in whole pixels, times the
 /// glow factor). `tests.rs` checks it against `compose_with_limits`.
