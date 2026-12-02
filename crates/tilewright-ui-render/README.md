@@ -1,7 +1,7 @@
 # tilewright-ui-render
 
 Draws `tilewright-ui` widgets through the Tilewright renderer crates, pinned
-at exactly `0.7.2`. It reuses the renderer's text shaping, glyph resources and
+at exactly `0.7.3`. It reuses the renderer's text shaping, glyph resources and
 drawing; it does not add a text engine of its own. See the
 [repository](https://github.com/seraphinastudios/tilewright-ui) for the
 architecture and the examples.
@@ -23,7 +23,7 @@ licences; this crate contains none and never searches for system fonts.
 
 `UiRenderer::compile(&prepared.snapshot, &prepared.layout, physical_size)`
 translates the exact neutral `tilewright-ui::Layout` retained by the app.
-It targets `tilewright-render-ui =0.7.2` for Unicode shaping, selection geometry,
+It targets `tilewright-render-ui =0.7.3` for Unicode shaping, selection geometry,
 glyph rasterization and immutable resources. It does not create widget bounds.
 
 Construct `UiRenderer` with a verified `FontPack`, text/paint budgets and a
