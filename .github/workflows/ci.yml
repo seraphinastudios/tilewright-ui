@@ -4,6 +4,9 @@ on:
   pull_request:
 permissions:
   contents: read
+# Incremental artifacts only slow a fresh CI build and bloat the cache.
+env:
+  CARGO_INCREMENTAL: '0'
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -31,6 +34,20 @@ jobs:
           fi
       - name: Install pinned Rust and Ubuntu SDL build dependencies
         run: bash tools/install-ci-dependencies.sh
+      # Dependencies and build output from the last main run with this
+      # toolchain; PRs only read them. A miss builds from scratch as before.
+      - name: Restore the Rust build cache
+        id: rust-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+            !target/package
+          key: rust-${{ runner.os }}-${{ github.job }}-1.97.1-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-${{ runner.os }}-${{ github.job }}-1.97.1-
       - name: Prepare exact licensed font pack outside source
         run: |
           font_root="${RUNNER_TEMP}/tilewright-ui-fonts"
@@ -50,6 +67,17 @@ jobs:
         run: bash tools/check-c-host.sh
       - name: Browser adapter compile
         run: cargo check --locked --package tilewright-ui-web --target wasm32-unknown-unknown
+      - name: Save the Rust build cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+            !target/package
+          key: ${{ steps.rust-cache.outputs.cache-primary-key }}
   windows:
     # The three crates planned for crates.io are pure Rust and must build on
     # Windows, where the editor ships them. The C, SDL and browser proofs stay
@@ -69,6 +97,20 @@ jobs:
           rustup toolchain install 1.97.1 --profile minimal --component clippy,rustfmt \
             --target wasm32-unknown-unknown
           rustup run 1.97.1 rustc --version
+      # Dependencies and build output from the last main run with this
+      # toolchain; PRs only read them. A miss builds from scratch as before.
+      - name: Restore the Rust build cache
+        id: rust-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+            !target/package
+          key: rust-${{ runner.os }}-${{ github.job }}-1.97.1-${{ hashFiles('Cargo.lock') }}
+          restore-keys: rust-${{ runner.os }}-${{ github.job }}-1.97.1-
       - name: Prepare exact licensed font pack outside source
         run: |
           font_root="${RUNNER_TEMP}/tilewright-ui-fonts"
@@ -80,6 +122,17 @@ jobs:
           cargo test --locked "${packages[@]}" --all-targets --all-features
           cargo test --locked "${packages[@]}" --doc --all-features
           cargo clippy --locked "${packages[@]}" --all-targets --all-features -- -D warnings
+      - name: Save the Rust build cache
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.rust-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+            !target/package
+          key: ${{ steps.rust-cache.outputs.cache-primary-key }}
   source:
     # The required status. It passes only when every platform job passed, so a
     # failed, cancelled or skipped leg fails it.
