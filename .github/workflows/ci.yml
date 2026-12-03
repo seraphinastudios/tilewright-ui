@@ -35,7 +35,9 @@ jobs:
       - name: Install pinned Rust and Ubuntu SDL build dependencies
         run: bash tools/install-ci-dependencies.sh
       # Dependencies and build output from the last main run with this
-      # toolchain; PRs only read them. A miss builds from scratch as before.
+      # toolchain and lockfile; PRs only read them, and fall back to an older
+      # lockfile's entry. A miss builds from scratch as before. Main starts
+      # cold after a lockfile change, so superseded artifacts never pile up.
       - name: Restore the Rust build cache
         id: rust-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -45,9 +47,8 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-            !target/package
-          key: rust-${{ runner.os }}-${{ github.job }}-1.97.1-${{ hashFiles('Cargo.lock') }}
-          restore-keys: rust-${{ runner.os }}-${{ github.job }}-1.97.1-
+          key: rust-${{ runner.os }}-${{ github.job }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ github.event_name == 'pull_request' && format('rust-{0}-{1}-{2}-', runner.os, github.job, hashFiles('rust-toolchain.toml')) || '' }}
       - name: Prepare exact licensed font pack outside source
         run: |
           font_root="${RUNNER_TEMP}/tilewright-ui-fonts"
@@ -59,6 +60,8 @@ jobs:
       # verification build of each packaged crate.
       - name: Package the three published crates
         run: |
+          # A restored target directory may hold an older version's .crate files.
+          rm -rf target/package
           cargo package --locked -p tilewright-ui -p tilewright-app -p tilewright-ui-render
           python3 tools/release/release.py check-crates --dir target/package
       - name: C17 ABI link and lifecycle tests
@@ -76,7 +79,6 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-            !target/package
           key: ${{ steps.rust-cache.outputs.cache-primary-key }}
   windows:
     # The three crates planned for crates.io are pure Rust and must build on
@@ -98,7 +100,9 @@ jobs:
             --target wasm32-unknown-unknown
           rustup run 1.97.1 rustc --version
       # Dependencies and build output from the last main run with this
-      # toolchain; PRs only read them. A miss builds from scratch as before.
+      # toolchain and lockfile; PRs only read them, and fall back to an older
+      # lockfile's entry. A miss builds from scratch as before. Main starts
+      # cold after a lockfile change, so superseded artifacts never pile up.
       - name: Restore the Rust build cache
         id: rust-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -108,9 +112,8 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-            !target/package
-          key: rust-${{ runner.os }}-${{ github.job }}-1.97.1-${{ hashFiles('Cargo.lock') }}
-          restore-keys: rust-${{ runner.os }}-${{ github.job }}-1.97.1-
+          key: rust-${{ runner.os }}-${{ github.job }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ github.event_name == 'pull_request' && format('rust-{0}-{1}-{2}-', runner.os, github.job, hashFiles('rust-toolchain.toml')) || '' }}
       - name: Prepare exact licensed font pack outside source
         run: |
           font_root="${RUNNER_TEMP}/tilewright-ui-fonts"
@@ -131,7 +134,6 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-            !target/package
           key: ${{ steps.rust-cache.outputs.cache-primary-key }}
   source:
     # The required status. It passes only when every platform job passed, so a
