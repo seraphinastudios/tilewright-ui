@@ -22,9 +22,6 @@ version: 2
 # Security updates do not wait for this schedule: Dependabot opens them as soon
 # as an advisory is published. The assignee is set on each entry so security
 # pull requests get it too.
-#
-# Cargo groups cannot split by dependency type (Dependabot supports dependency-
-# type only for bundler, composer, mix, maven, npm and pip).
 multi-ecosystem-groups:
   monthly:
     schedule:
