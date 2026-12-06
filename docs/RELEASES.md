@@ -14,9 +14,9 @@ through a committed registry-only `Cargo.lock`.
 
 | Package | Direct shared-library dependencies | crates.io |
 | --- | --- | --- |
-| `tilewright-ui` | Unicode segmentation | Published, `0.1.0` to `0.1.4`; `0.1.5` with the release that owns it |
-| `tilewright-app` | `tilewright-ui` | Published, `0.1.0` to `0.1.4`; `0.1.5` with the release that owns it |
-| `tilewright-ui-render` | `tilewright-ui`, released renderer `0.8.0` APIs | Published, `0.1.0` to `0.1.4`; `0.1.5` with the release that owns it |
+| `tilewright-ui` | Unicode segmentation | Published, `0.1.0` to `0.1.4`; `0.2.0` with the release that owns it |
+| `tilewright-app` | `tilewright-ui` | Published, `0.1.0` to `0.1.4`; `0.2.0` with the release that owns it |
+| `tilewright-ui-render` | `tilewright-ui`, released renderer `0.8.0` APIs | Published, `0.1.0` to `0.1.4`; `0.2.0` with the release that owns it |
 | `tilewright-ui-ffi` | `tilewright-ui`, `tilewright-app`; optional UI renderer | Not published; the C library and header are a separate track |
 
 The native demo (`tilewright-ui-native-demo`) and the browser adapter
@@ -41,24 +41,26 @@ Windows.
 
 What each crate version changes for a host, newest first. Every entry keeps
 the C ABI and header as they were. `0.1.0` to `0.1.3` pin the renderer at
-`0.7.2`, `0.1.4` at `0.7.3`, and `0.1.5` at `0.8.0`. Source release
+`0.7.2`, `0.1.4` at `0.7.3`, and `0.2.0` at `0.8.0`. Source release
 tags (`vX.Y.Z`) and crate versions are numbered separately; each release's
 notes say which crate version it owns: `v0.1.0` owns crate 0.1.0 and
 `v0.2.0` owns crate 0.1.1, `v0.3.0` owns crate 0.1.2, `v0.4.0` owns crate
-0.1.3 and `v0.5.0` owns crate 0.1.4; crate 0.1.5 is owned by the source
+0.1.3 and `v0.5.0` owns crate 0.1.4; crate 0.2.0 is owned by the source
 release cut by merging the change that introduced it.
 
-### 0.1.5
+### 0.2.0
 
-The renderer crates move from `=0.7.3` to `=0.8.0`. Nothing in the three
-crates' own source changes, and no renderer source changes. A host on 0.1.4
-moves to `=0.1.5` (all three crates together); a host that also pins renderer
-crates itself moves those pins to `=0.8.0` with it, because the renderer types
-`tilewright-ui-render` re-exports or accepts (`TextSystem`, `FontPack`,
-`UnicodeLayout` and the others) are now the `0.8.0` types.
+A minor release, because `tilewright-ui-render` moves to the renderer's next
+minor version: the renderer types it re-exports or accepts (`TextSystem`,
+`FontPack`, `UnicodeLayout`, `UiLimits` and the others) are now the `0.8.0`
+types, which Rust treats as different from the `0.7.3` ones. Nothing in the
+three crates' own source changes, and no renderer source changes. A host on
+0.1.4 moves to `=0.2.0` (all three crates together); a host that also pins
+renderer crates itself moves those pins to `=0.8.0` with it.
 
-- **Renderer `0.8.0`** (`tilewright-ui-render`). `0.8.0` changes no renderer
-  crate source. `tilewright-render-sdl3`, which no package here uses, moves to
+- **Renderer `0.8.0`** (`tilewright-ui-render`). The renderer crates move from
+  `=0.7.3` to `=0.8.0`, which changes no renderer crate source.
+  `tilewright-render-sdl3`, which no package here uses, moves to
   `sdl3 ^0.23.0`, and the renderer took a minor version because its
   `present_existing` exposes `sdl3::video::Window`. See
   [renderer dependency provenance](#renderer-dependency-provenance).
