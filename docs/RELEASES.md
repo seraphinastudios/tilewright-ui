@@ -53,8 +53,9 @@ release cut by merging the change that introduced it.
 A minor release, because `tilewright-ui-render` moves to the renderer's next
 minor version: the renderer types it re-exports or accepts (`TextSystem`,
 `FontPack`, `UnicodeLayout`, `UiLimits` and the others) are now the `0.8.0`
-types, which Rust treats as different from the `0.7.3` ones. Nothing in the
-three crates' own source changes, and no renderer source changes. A host on
+types, which Rust treats as different from the `0.7.3` ones. No code in the
+three crates changes (only versions, documentation and a doc comment), and no
+renderer source changes. A host on
 0.1.4 moves to `=0.2.0` (all three crates together); a host that also pins
 renderer crates itself moves those pins to `=0.8.0` with it.
 
@@ -194,8 +195,11 @@ releases that this repository did not pin. In `0.8.0` the renderer workspace
 moves `sdl3` from `0.22.1` to `0.23.0`, which only `tilewright-render-sdl3`
 requires; it is a minor version because that crate's `present_existing` exposes
 `sdl3::video::Window`. Every other external requirement and feature equals
-`0.7.3`'s, so the lockfile delta is the seven family versions and checksums
-and the workspace's own package versions.
+`0.7.3`'s, so against the previous commit the lockfile delta is the seven
+family versions and checksums and the workspace's own package versions.
+Against `v0.5.0`, which owns crate 0.1.4, the lock packaged with crate 0.2.0
+also moves `pin-project-lite` from the yanked `0.2.17` to `0.2.19` (#23) and
+the native example's `sdl3` from `0.22.1` to `0.23.0` (#24).
 
 `0.7.3` changed no public API. Its one source change was in
 `tilewright-render-ui`'s text layout: Parley moved from `=0.12.0` to `=0.13.0`,
