@@ -37,7 +37,7 @@ integration support; those capabilities require their own actual host evidence.
 Rust 1.97.1 is pinned. The renderer crates are pinned at exactly `0.7.3`, the
 family published from renderer source release `v1.30.0`. The committed
 `Cargo.lock` resolves registry packages only, and Dependabot proposes
-dependency and Actions updates weekly. CI runs on GitHub-hosted runners: Linux
+dependency and Actions updates in one pull request each month. CI runs on GitHub-hosted runners: Linux
 runs every check below, and Windows tests the three published crates. The
 required status `Source checks` passes only when both pass. Before checks,
 prepare the separately licensed font data outside the checkout:

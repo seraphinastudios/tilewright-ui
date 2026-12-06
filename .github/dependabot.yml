@@ -1,74 +1,80 @@
 version: 2
-# Minor and patch updates are grouped into one pull request per ecosystem;
-# major updates still open one pull request each. Cooldown waits for new
-# releases to settle before proposing them (security updates are not delayed).
-# Cargo groups cannot split by dependency type (Dependabot supports
-# dependency-type only for bundler, composer, mix, maven, npm and pip).
+
+# One Dependabot pull request per month for the whole repository.
+#
+# The multi-ecosystem group puts the Cargo and GitHub Actions updates in a
+# single pull request on the 1st of each month at 06:00 America/Chicago, the
+# time chosen for every atrinik and seraphinastudios repository, so they can be
+# reviewed and merged as one batch. Separate pull requests per ecosystem and
+# group had to be updated and re-tested one after another, because main requires
+# an up-to-date branch.
+#
+# Every update type, majors included, rides in that pull request: a group in a
+# multi-ecosystem job opens no separate pull requests for what it leaves out, so
+# excluding majors would drop them. The cooldown waits a week before proposing a
+# new release, and a month for Cargo majors. If one update breaks CI and holds
+# the rest back, push the fix to the Dependabot branch, or skip that update with
+# an `ignore` rule here: merging this file starts a new run right away. A
+# `@dependabot ignore ...` comment would close the pull request until the next
+# monthly run. Closing the pull request skips nothing: Dependabot proposes the
+# same updates again in the next run.
+#
+# Security updates do not wait for this schedule: Dependabot opens them as soon
+# as an advisory is published. The assignee is set on each entry so security
+# pull requests get it too.
+#
+# Cargo groups cannot split by dependency type (Dependabot supports dependency-
+# type only for bundler, composer, mix, maven, npm and pip).
+multi-ecosystem-groups:
+  monthly:
+    schedule:
+      interval: monthly
+      time: "06:00"
+      timezone: America/Chicago
+    commit-message:
+      prefix: build(deps)
+
 updates:
+  # Some Cargo updates need hand edits, pushed to the monthly pull request's
+  # branch:
+  #
+  # The renderer crates (tilewright-render-* and tilewright-scene) come from one
+  # release and are pinned with "=". The policy check fails until RENDERER_VERSION
+  # in tools/check_architecture.py and the expected versions in
+  # tests/architecture/test_boundaries.py move. The docs carry the version too,
+  # and docs/RELEASES.md records the source release: search the tree for the old
+  # version (git grep) and update each place.
+  #
+  # The wasm-bindgen library family (wasm-bindgen, wasm-bindgen-futures, js-sys,
+  # web-sys) is exact-pinned and must match the wasm-bindgen CLI that
+  # examples/web/build.sh requires. A bump needs build.sh and
+  # examples/web/README.md edited by hand; the policy check in
+  # tools/check_architecture.py fails until they match.
+  #
+  # The native example builds SDL from source through sdl3-sys. An sdl3 bump that
+  # needs a newer bundled SDL than the pinned 3.4.18 needs hand edits:
+  # tools/find_sdl_config.py and examples/c-sdl/CMakeLists.txt enforce the pin,
+  # and tests and docs repeat it (git grep the old SDL and sdl3 versions). If a
+  # workspace member ever adopts tilewright-render-sdl3, sdl3 can only move
+  # together with the renderer crates.
   - package-ecosystem: cargo
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
     cooldown:
-      default-days: 3
-      semver-major-days: 7
+      default-days: 7
+      semver-major-days: 30
       # First-party Tilewright crates release together; take them without delay.
       exclude:
         - "tilewright-*"
-    groups:
-      # The renderer crates come from one release and are pinned with "=", so
-      # every update, including 0.x "majors", moves together. Keep these
-      # groups before the catch-all so they never split into per-crate PRs.
-      # A renderer PR also needs hand edits. The policy check fails until
-      # RENDERER_VERSION in tools/check_architecture.py and the expected
-      # versions in tests/architecture/test_boundaries.py move. The docs carry
-      # the version too, and docs/RELEASES.md records the source release:
-      # search the tree for the old version (git grep) and update each place.
-      tilewright-renderer:
-        patterns:
-          - "tilewright-render-*"
-          - "tilewright-scene"
-      # The wasm-bindgen library family is exact-pinned and must match the
-      # wasm-bindgen CLI that examples/web/build.sh requires. A bump needs
-      # build.sh and examples/web/README.md edited by hand; the policy check
-      # in tools/check_architecture.py fails until they match.
-      wasm-bindgen:
-        patterns:
-          - "wasm-bindgen"
-          - "wasm-bindgen-futures"
-          - "js-sys"
-          - "web-sys"
-      # The native example builds SDL from source through sdl3-sys. An sdl3
-      # bump that needs a newer bundled SDL than the pinned 3.4.18 needs hand
-      # edits: tools/find_sdl_config.py and examples/c-sdl/CMakeLists.txt
-      # enforce the pin, and tests and docs repeat it (git grep the old SDL
-      # and sdl3 versions). If a workspace member ever adopts
-      # tilewright-render-sdl3, sdl3 must move with the renderer group instead.
-      sdl3:
-        patterns:
-          - "sdl3"
-      cargo-minor-patch:
-        update-types:
-          - minor
-          - patch
-        patterns:
-          - "*"
     assignees:
       - zoeyrose
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
+    patterns: ["*"]
+    multi-ecosystem-group: monthly
+    # semver-major-days is not supported for github-actions.
     cooldown:
-      default-days: 3
-    groups:
-      github-actions-minor-patch:
-        update-types:
-          - minor
-          - patch
-        patterns:
-          - "*"
+      default-days: 7
     assignees:
       - zoeyrose
