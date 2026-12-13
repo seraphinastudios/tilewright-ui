@@ -7,16 +7,16 @@ other package `publish = false`. Releases and publication run as
 [RELEASING.md](RELEASING.md) describes; the owner's one-time first-publication
 steps are in [CRATE-FIRST-PUBLICATION.md](CRATE-FIRST-PUBLICATION.md). From
 0.1.1 on, a new crate version reaches crates.io through trusted publishing
-alone, with no stored token. The renderer crates are pinned at exactly `0.8.0`
+alone, with no stored token. The renderer crates are pinned at exactly `0.9.0`
 through a committed registry-only `Cargo.lock`.
 
 ## What is published
 
 | Package | Direct shared-library dependencies | crates.io |
 | --- | --- | --- |
-| `tilewright-ui` | Unicode segmentation | Published, `0.1.0` to `0.1.4`; `0.2.0` with the release that owns it |
-| `tilewright-app` | `tilewright-ui` | Published, `0.1.0` to `0.1.4`; `0.2.0` with the release that owns it |
-| `tilewright-ui-render` | `tilewright-ui`, released renderer `0.8.0` APIs | Published, `0.1.0` to `0.1.4`; `0.2.0` with the release that owns it |
+| `tilewright-ui` | Unicode segmentation | Published, `0.1.0` to `0.1.4` and `0.2.0`; `0.3.0` with the release that owns it |
+| `tilewright-app` | `tilewright-ui` | Published, `0.1.0` to `0.1.4` and `0.2.0`; `0.3.0` with the release that owns it |
+| `tilewright-ui-render` | `tilewright-ui`, released renderer `0.9.0` APIs | Published, `0.1.0` to `0.1.4` and `0.2.0`; `0.3.0` with the release that owns it |
 | `tilewright-ui-ffi` | `tilewright-ui`, `tilewright-app`; optional UI renderer | Not published; the C library and header are a separate track |
 
 The native demo (`tilewright-ui-native-demo`) and the browser adapter
@@ -41,12 +41,30 @@ Windows.
 
 What each crate version changes for a host, newest first. Every entry keeps
 the C ABI and header as they were. `0.1.0` to `0.1.3` pin the renderer at
-`0.7.2`, `0.1.4` at `0.7.3`, and `0.2.0` at `0.8.0`. Source release
+`0.7.2`, `0.1.4` at `0.7.3`, `0.2.0` at `0.8.0`, and `0.3.0` at `0.9.0`. Source release
 tags (`vX.Y.Z`) and crate versions are numbered separately; each release's
 notes say which crate version it owns: `v0.1.0` owns crate 0.1.0 and
 `v0.2.0` owns crate 0.1.1, `v0.3.0` owns crate 0.1.2, `v0.4.0` owns crate
-0.1.3 and `v0.5.0` owns crate 0.1.4; crate 0.2.0 is owned by the source
-release cut by merging the change that introduced it.
+0.1.3, `v0.5.0` owns crate 0.1.4 and `v0.11.0` owns crate 0.2.0; crate 0.3.0
+is owned by the source release cut by merging the change that introduced it.
+
+### 0.3.0
+
+A minor release, because `tilewright-ui-render` moves to the renderer's next
+minor version: the renderer types it re-exports or accepts (`TextSystem`,
+`FontPack`, `UnicodeLayout`, `UiLimits` and the others) are now the `0.9.0`
+types, which Rust treats as different from the `0.8.0` ones. No code in the
+three crates changes (only versions, documentation and a doc comment). A host
+on 0.2.0 moves to `=0.3.0` (all three crates together); a host that also pins
+renderer crates itself moves those pins to `=0.9.0` with it.
+
+- **Renderer `0.9.0`** (`tilewright-ui-render`). The renderer crates move from
+  `=0.8.0` to `=0.9.0`. Its one behaviour change is in
+  `tilewright-render-world`: isometric views draw flat ground before the
+  standing art behind it. No crate here draws an isometric world, and
+  top-down ordering, UI scenes and every other public API are unchanged. See
+  [renderer dependency provenance](#renderer-dependency-provenance).
+- `tilewright-ui` and `tilewright-app` change only their version.
 
 ### 0.2.0
 
@@ -175,24 +193,40 @@ The first publication.
 
 ## Renderer dependency provenance
 
-Renderer `0.8.0` was published from immutable source release `v1.39.0`
-(release ID `471430172`), revision
-`9119c24ac209ba8d8f8cdb9ca1c23fdf41016055`. Its `crate-release.json` SHA-256 is
-`418504d03d0b7d50a4c5df1f72e36697b3e4b1ad9753a9b213d1f466a534b763`.
+Renderer `0.9.0` was published from immutable source release `v1.45.0`
+(release ID `480266397`), revision
+`18194b0800e068edd099f8736db7cc32383c5f59`. Its `crate-release.json` SHA-256 is
+`93f95e93c838bb7a4929a0f36793b80331d127d62fbd195031506b1e3a00ce0c`.
 All eight released crate archive digests match the release manifest, its `SHA256SUMS`
 and the crates.io sparse-index checksums, with owner `zoeyrose` (registry user ID
-`437663`). Every intra-family dependency requires `=0.8.0`.
+`437663`). Every intra-family dependency requires `=0.9.0`.
 
-The lock contains seven family packages, all from crates.io at `0.8.0` with the
+The lock contains seven family packages, all from crates.io at `0.9.0` with the
 verified archive checksums. The eighth, `tilewright-render-sdl3`, is pinned in
 workspace dependencies but unused by current workspace packages; its index
 entry requires `sdl3 ^0.23.0`, matching the native example's direct `=0.23.0`,
 and the lock holds a single `sdl3`, `0.23.0`.
 
-`0.8.0` changes no crate source against `0.7.3`. Between them, renderer crate
+`0.9.0` changes no public API and no external requirement or feature against
+`0.8.0`. Its source change is in `tilewright-render-world` (renderer #97):
+isometric painter order walks diagonal slots and draws flat ground-anchored art
+before the standing art behind it, so isometric frames and their semantic,
+depth and coverage planes change wherever standing art meets flat ground on the
+next diagonal; top-down order is unchanged. `tilewright-render-testkit` adds a
+test-only module. No other crate's source changes. No crate here compiles an
+isometric world: `tilewright-ui-render` compiles UI scenes, and the browser
+adapter's world backdrop is the testkit's top-down scene. Against the previous
+commit the lockfile delta is the seven family versions and checksums and the
+workspace's own package versions. Against `v0.11.0`, which owns crate 0.2.0,
+the lock packaged with crate 0.3.0 also moves `serde`, `serde_core` and
+`serde_derive` from the yanked `1.0.229` to `1.0.230` (#28) and `serde_json`
+from `1.0.154` to `1.0.157` (#27). Renderer source releases `v1.40.0` to `v1.44.0` published no new
+crate version.
+
+`0.8.0` changed no crate source against `0.7.3`. Between them, renderer crate
 versions `0.7.4` (`v1.33.0`) and `0.7.5` (`v1.35.0`) were lockfile-only
 releases that this repository did not pin. In `0.8.0` the renderer workspace
-moves `sdl3` from `0.22.1` to `0.23.0`, which only `tilewright-render-sdl3`
+moved `sdl3` from `0.22.1` to `0.23.0`, which only `tilewright-render-sdl3`
 requires; it is a minor version because that crate's `present_existing` exposes
 `sdl3::video::Window`. Every other external requirement and feature equals
 `0.7.3`'s, so against the previous commit the lockfile delta is the seven
@@ -251,7 +285,7 @@ reservation.
 
 ## Required evidence before publication
 
-1. The committed lock resolves the published renderer `0.8.0` crates from the
+1. The committed lock resolves the published renderer `0.9.0` crates from the
    registry. A task-local renderer patch or generated candidate lock is not
    registry-consumer evidence.
 2. Reconcile implemented APIs with the documented contracts; retain independent
