@@ -65,7 +65,9 @@ renderer crates itself moves those pins to `=0.10.0` with it.
   `Animation` now holds `frames: Vec<AnimationFrame>` (a texture, an optional
   sheet rectangle and a duration each), a `mode` (`Loop`, `PingPong` or
   `Once`) and `phase_millis`, and `frame_millis` is gone; it adds frame
-  queries, `Animation::validate` and `AnimationError`. No crate here builds or
+  queries, `Animation::validate` and `AnimationError`, and `compile` now refuses
+  an animation whose frame durations sum past 2³²−1 ms or that mixes a 0 ms
+  frame with timed ones. No crate here builds or
   reads an `Animation`, and UI scenes and every other public API are
   unchanged. See [renderer dependency provenance](#renderer-dependency-provenance).
 - `tilewright-ui` and `tilewright-app` change only their version.
@@ -237,7 +239,8 @@ its public API (`Animation` takes `frames: Vec<AnimationFrame>`, `mode` and
 `AnimationError`. `tilewright-render-testkit` adds a test-only module and
 builds its top-down scene's two-frame walker with `Animation::uniform`, which
 selects the same frames as before; the renderer's reference corpus output is
-byte-identical. No other crate's source changes. No code here names an
+byte-identical. No other published crate's source changes (the renderer's
+unpublished CLI gains the new view-file forms). No code here names an
 `Animation`: `tilewright-ui-render` compiles UI scenes, and the browser
 adapter's world backdrop is the testkit's top-down scene. Against the previous
 commit and against `v0.15.0`, which owns crate 0.3.0 and is that commit, the
