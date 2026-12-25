@@ -632,7 +632,9 @@ impl CompiledFrame {
     /// scene, the world's quads followed by this frame's
     /// [`CompiledFrame::quad_count`] quads, is checked against `limits`
     /// (quad count, raster samples, viewport) instead of the defaults. A scene
-    /// over them fails with `Error::Scene`; nothing changes.
+    /// over them fails with `Error::Scene`; nothing changes. The world keeps
+    /// its light field, bloom, grade and vignette, none of which reach this
+    /// frame's interface quads.
     pub fn compose_with_limits(
         &self,
         world: &SceneBundle,
@@ -650,18 +652,22 @@ impl CompiledFrame {
         }) {
             return Err(Error::IdentityCollision);
         }
-        let scene = SceneBundle::from_quads(
+        let scene = SceneBundle::from_lit_quads(
             world.revision(),
             world.clock_millis(),
             world.viewport(),
             world.clear_color(),
+            world.light().cloned(),
             world
                 .quads()
                 .iter()
                 .copied()
                 .chain(self.quads.iter().copied()),
             limits,
-        )?;
+        )?
+        .with_bloom(world.bloom())?
+        .with_grade(world.grade())?
+        .with_vignette(world.vignette())?;
         Ok(Presentation {
             scene,
             resources: Arc::new(self.resources.with_world(world_resources)),
@@ -689,7 +695,7 @@ impl CompiledFrame {
     }
 }
 /// One quad's raster samples in a `width` by `height` scene, counted as
-/// `tilewright-scene` 0.10.0 counts them against
+/// `tilewright-scene` 0.26.1 counts them against
 /// `SceneLimits::maximum_raster_samples` (its documented rule: an aligned
 /// quad's box, or both triangles' boxes, clipped in whole pixels, times the
 /// glow factor). `tests.rs` checks it against `compose_with_limits`.

@@ -7,16 +7,16 @@ other package `publish = false`. Releases and publication run as
 [RELEASING.md](RELEASING.md) describes; the owner's one-time first-publication
 steps are in [CRATE-FIRST-PUBLICATION.md](CRATE-FIRST-PUBLICATION.md). From
 0.1.1 on, a new crate version reaches crates.io through trusted publishing
-alone, with no stored token. The renderer crates are pinned at exactly `0.10.0`
+alone, with no stored token. The renderer crates are pinned at exactly `0.26.1`
 through a committed registry-only `Cargo.lock`.
 
 ## What is published
 
 | Package | Direct shared-library dependencies | crates.io |
 | --- | --- | --- |
-| `tilewright-ui` | Unicode segmentation | Published, `0.1.0` to `0.1.4`, `0.2.0` and `0.3.0`; `0.4.0` with the release that owns it |
-| `tilewright-app` | `tilewright-ui` | Published, `0.1.0` to `0.1.4`, `0.2.0` and `0.3.0`; `0.4.0` with the release that owns it |
-| `tilewright-ui-render` | `tilewright-ui`, released renderer `0.10.0` APIs | Published, `0.1.0` to `0.1.4`, `0.2.0` and `0.3.0`; `0.4.0` with the release that owns it |
+| `tilewright-ui` | Unicode segmentation | Published, `0.1.0` to `0.1.4`, `0.2.0`, `0.3.0` and `0.4.0`; `0.5.0` with the release that owns it |
+| `tilewright-app` | `tilewright-ui` | Published, `0.1.0` to `0.1.4`, `0.2.0`, `0.3.0` and `0.4.0`; `0.5.0` with the release that owns it |
+| `tilewright-ui-render` | `tilewright-ui`, released renderer `0.26.1` APIs | Published, `0.1.0` to `0.1.4`, `0.2.0`, `0.3.0` and `0.4.0`; `0.5.0` with the release that owns it |
 | `tilewright-ui-ffi` | `tilewright-ui`, `tilewright-app`; optional UI renderer | Not published; the C library and header are a separate track |
 
 The native demo (`tilewright-ui-native-demo`) and the browser adapter
@@ -41,14 +41,49 @@ Windows.
 
 What each crate version changes for a host, newest first. Every entry keeps
 the C ABI and header as they were. `0.1.0` to `0.1.3` pin the renderer at
-`0.7.2`, `0.1.4` at `0.7.3`, `0.2.0` at `0.8.0`, `0.3.0` at `0.9.0`, and
-`0.4.0` at `0.10.0`. Source release
+`0.7.2`, `0.1.4` at `0.7.3`, `0.2.0` at `0.8.0`, `0.3.0` at `0.9.0`,
+`0.4.0` at `0.10.0`, and `0.5.0` at `0.26.1`. Source release
 tags (`vX.Y.Z`) and crate versions are numbered separately; each release's
 notes say which crate version it owns: `v0.1.0` owns crate 0.1.0 and
 `v0.2.0` owns crate 0.1.1, `v0.3.0` owns crate 0.1.2, `v0.4.0` owns crate
-0.1.3, `v0.5.0` owns crate 0.1.4, `v0.11.0` owns crate 0.2.0 and `v0.15.0`
-owns crate 0.3.0; crate 0.4.0 is owned by the source release cut by merging
-the change that introduced it.
+0.1.3, `v0.5.0` owns crate 0.1.4, `v0.11.0` owns crate 0.2.0, `v0.15.0` owns
+crate 0.3.0 and `v0.16.0` owns crate 0.4.0; crate 0.5.0 is owned by the source
+release cut by merging the change that introduced it.
+
+### 0.5.0
+
+A minor release, because `tilewright-ui-render` moves to a later renderer minor
+version: the renderer types it re-exports or accepts (`TextSystem`, `FontPack`,
+`UnicodeLayout`, `UiLimits`, `SceneBundle` and the others) are now the `0.26.1`
+types, which Rust treats as different from the `0.10.0` ones. A host on 0.4.0
+moves to `=0.5.0` (all three crates together); a host that also pins renderer
+crates itself moves those pins to `=0.26.1` with it. No function of the three
+crates changes its signature.
+
+- **Renderer `0.26.1`** (`tilewright-ui-render`). The renderer crates move from
+  `=0.10.0` to `=0.26.1`, and the scene contract from version 3 to version 10,
+  which adds light, spots, bloom, water, grading, quads that show through what
+  covers them, and a vignette. All of them are off unless a host asks for them,
+  and the frames this crate compiles use none. See
+  [renderer dependency provenance](#renderer-dependency-provenance).
+- **Composing over a lit world** (`tilewright-ui-render`).
+  `CompiledFrame::compose` and `compose_with_limits` keep the world's light
+  field, bloom, grade and vignette, which `SceneBundle` now carries beside its
+  quads. Without the field a lit quad would be refused, and the others would be
+  lost. The interface draws over them unchanged. A world without them composes
+  as before.
+- **For a host's own code**, the renderer's breaks are: `Quad` literals need
+  `shade: [1.0; 4]`, `light: None`, `spot: false`, `water: None` and
+  `reveal: Reveal::None`; `WorldObject` and `WorldView` literals need their new
+  fields (`WorldObject::new` fills in the former); `SceneBundle::from_quads`
+  refuses lit quads with `Error::InvalidValue`, and a host that rebuilds a scene
+  from another one's quads with it silently loses the bloom, grade and vignette,
+  so it uses `from_lit_quads`, `with_bloom`, `with_grade` and `with_vignette`;
+  and in `tilewright-render-resources`, `for_each_quad_pixel` and
+  `shade_quad_rgba8` changed signature, while `sample_frame_rgba8` and
+  `sample_quad_rgba8` take `&impl Texels`, so an `Arc<Rgba8Image>` needs an
+  explicit dereference.
+- `tilewright-ui` and `tilewright-app` change only their version.
 
 ### 0.4.0
 
@@ -217,21 +252,34 @@ The first publication.
 
 ## Renderer dependency provenance
 
-Renderer `0.10.0` was published from immutable source release `v1.46.0`
-(release ID `482012067`), revision
-`fa4ba831d969e8ad512573d5ba843c9ee935bebc`. Its `crate-release.json` SHA-256 is
-`0d0d0d6ad6fd17d0bfd1f27f9aaba73e2190839fce9c2803885d33afb69c6552`.
+Renderer `0.26.1` was published from immutable source release `v1.60.0`
+(release ID `496558713`), revision
+`fa463f4bcaef70bc97a1e5920ba03bcbc6c85c6e`. Its `crate-release.json` SHA-256 is
+`6ab1905f3e151a2c258f3deea64a5f9df8d49cea0c44a9c2da7a77094ed78994`.
 All eight released crate archive digests match the release manifest, its `SHA256SUMS`
-and the crates.io sparse-index checksums, with owner `zoeyrose` (registry user ID
-`437663`). Every intra-family dependency requires `=0.10.0`.
+and the crates.io sparse-index checksums. Every intra-family dependency requires
+`=0.26.1`.
 
-The lock contains seven family packages, all from crates.io at `0.10.0` with the
+The lock contains seven family packages, all from crates.io at `0.26.1` with the
 verified archive checksums. The eighth, `tilewright-render-sdl3`, is pinned in
 workspace dependencies but unused by current workspace packages; its index
 entry requires `sdl3 ^0.23.0`, matching the native example's direct `=0.23.0`,
 and the lock holds a single `sdl3`, `0.23.0`.
 
-`0.10.0` changes no external requirement or feature against `0.9.0`. Its
+`0.26.1` changes no external requirement or feature against `0.10.0`. The source
+releases between them are `v1.47.0` to `v1.60.0` (renderer #100 to #130). They
+add levels, cutaways, fog, slopes, cliffs, light, sky, contact shadows, bloom,
+water, grading, show-through and shapes to `tilewright-render-world`, and what
+those draw with to `tilewright-scene`, `tilewright-render-resources`,
+`tilewright-render-wgpu` and `tilewright-render-testkit`.
+`tilewright-render-ui` only fills in the new `Quad` fields with their neutral
+values; `tilewright-render-api` and `tilewright-render-sdl3` do not change.
+The renderer reports that the reference corpus cases that existed before each
+change keep their digests. Against the previous commit, which is `v0.16.0` and
+owns crate 0.4.0, the lockfile delta is the seven family versions and checksums
+and the workspace's own package versions.
+
+`0.10.0` changed no external requirement or feature against `0.9.0`. Its
 source change is in `tilewright-render-world` (renderer #98): animation frames
 from sprite sheets and atlases, per-frame durations and loop modes. That breaks
 its public API (`Animation` takes `frames: Vec<AnimationFrame>`, `mode` and
@@ -326,7 +374,7 @@ reservation.
 
 ## Required evidence before publication
 
-1. The committed lock resolves the published renderer `0.10.0` crates from the
+1. The committed lock resolves the published renderer `0.26.1` crates from the
    registry. A task-local renderer patch or generated candidate lock is not
    registry-consumer evidence.
 2. Reconcile implemented APIs with the documented contracts; retain independent

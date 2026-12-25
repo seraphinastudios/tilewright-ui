@@ -251,6 +251,11 @@ fn sprite_quad(positions: [[f32; 2]; 4], glow: Option<tilewright_scene::Glow>) -
         color: [1.0; 4],
         grayscale: 0.0,
         glow,
+        shade: [1.0; 4],
+        light: None,
+        spot: false,
+        water: None,
+        reveal: tilewright_scene::Reveal::None,
         pickable: glow.is_none(),
         sampling: tilewright_scene::Sampling::Nearest,
         layer: tilewright_scene::Layer::World,
@@ -405,6 +410,67 @@ fn compose_with_limits_charges_exactly_the_raster_sample_count() {
             ));
         }
     }
+}
+
+/// A composed scene keeps what else its world carries: the light field its
+/// quads need, and the bloom, grade and vignette over it, which end before
+/// the frame's interface quads.
+#[test]
+fn compose_keeps_the_light_and_finish_of_the_world() {
+    let mut system = TextSystem::new(fonts(), TextLimits::default()).unwrap();
+    let ui = field("Lit");
+    let frame = compile(&mut system, &ui, ROW, &host_row_style()).1;
+    let size = frame.viewport.physical_size;
+    let lit = Quad {
+        light: Some(tilewright_scene::QuadLight {
+            level: 0,
+            tiles: [0, 0, 1, 1],
+            at: [[0.0; 3], [1.0, 0.0, 0.0], [1.0, 1.0, 0.0], [0.0, 1.0, 0.0]],
+        }),
+        ..sprite_quad([[1.0, 1.0], [41.0, 1.0], [41.0, 30.0], [1.0, 30.0]], None)
+    };
+    let light = tilewright_scene::LightField::new(1, 1, 1, 2, vec![[9_000; 4]; 8]).unwrap();
+    let world = SceneBundle::from_lit_quads(
+        1,
+        0,
+        tilewright_scene::Viewport {
+            width: size[0],
+            height: size[1],
+            scale_milli: 1000,
+        },
+        [0.0; 4],
+        Some(Arc::new(light)),
+        [lit],
+        SceneLimits::default(),
+    )
+    .unwrap()
+    .with_bloom(Some(tilewright_scene::Bloom {
+        threshold: 0.5,
+        strength: 1.0,
+        radius: 8.0,
+    }))
+    .unwrap()
+    .with_grade(Some(tilewright_scene::Grade {
+        saturation: 0.5,
+        ..tilewright_scene::Grade::default()
+    }))
+    .unwrap()
+    .with_vignette(Some(tilewright_scene::Vignette {
+        center: [20.0, 15.0],
+        radius: [40.0, 30.0],
+        clear: 0.5,
+        tint: [0.5; 3],
+        grayscale: 1.0,
+    }))
+    .unwrap();
+    let resources = frame.standalone([0.0; 4]).unwrap().resources;
+    let scene = frame.compose(&world, resources).unwrap().scene;
+    assert!(scene.light().is_some() && scene.light() == world.light());
+    assert!(scene.bloom().is_some() && scene.bloom() == world.bloom());
+    assert!(scene.grade().is_some() && scene.grade() == world.grade());
+    assert!(scene.vignette().is_some() && scene.vignette() == world.vignette());
+    assert_eq!(scene.quads()[..scene.world_quads()], *world.quads());
+    assert_eq!(scene.quads().len(), 1 + frame.quad_count());
 }
 
 /// The padding moves only the composer's text: the Apply label stays at its

@@ -1,7 +1,7 @@
 # tilewright-ui-render
 
 Draws `tilewright-ui` widgets through the Tilewright renderer crates, pinned
-at exactly `0.10.0`. It reuses the renderer's text shaping, glyph resources and
+at exactly `0.26.1`. It reuses the renderer's text shaping, glyph resources and
 drawing; it does not add a text engine of its own. See the
 [repository](https://github.com/seraphinastudios/tilewright-ui) for the
 architecture and the examples.
@@ -23,7 +23,7 @@ licences; this crate contains none and never searches for system fonts.
 
 `UiRenderer::compile(&prepared.snapshot, &prepared.layout, physical_size)`
 translates the exact neutral `tilewright-ui::Layout` retained by the app.
-It targets `tilewright-render-ui =0.10.0` for Unicode shaping, selection geometry,
+It targets `tilewright-render-ui =0.26.1` for Unicode shaping, selection geometry,
 glyph rasterization and immutable resources. It does not create widget bounds.
 
 Construct `UiRenderer` with a verified `FontPack`, text/paint budgets and a
@@ -59,7 +59,8 @@ limits of its own reads `CompiledFrame::quad_count` and
 `CompiledFrame::raster_sample_count` (since 0.1.2; counted as
 `SceneLimits::maximum_raster_samples` counts them) to budget for the shared
 quads and samples, and calls `CompiledFrame::compose_with_limits` with its
-`SceneLimits`. `standalone` creates an overlay. The optional `prototype`
+`SceneLimits`. Both keep the world's light field, bloom, grade and vignette.
+`standalone` creates an overlay. The optional `prototype`
 feature enables `Presentation::render_rgba`, using the existing CPU reference
 renderer; it is not a production GPU path or performance qualification.
 A transparent reference target returns premultiplied RGB; use premultiplied
