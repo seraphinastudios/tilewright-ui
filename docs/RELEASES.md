@@ -75,11 +75,14 @@ crates changes its signature.
 - **For a host's own code**, the renderer's breaks are: `Quad` literals need
   `shade: [1.0; 4]`, `light: None`, `spot: false`, `water: None` and
   `reveal: Reveal::None`; `WorldObject` and `WorldView` literals need their new
-  fields (`WorldObject::new` fills in the former); a host that rebuilds a scene
-  from another one's quads with `SceneBundle::from_quads` drops its light and
-  finish, and uses `from_lit_quads`, `with_bloom`, `with_grade` and
-  `with_vignette` to keep them; and `for_each_quad_pixel` and
-  `shade_quad_rgba8` in `tilewright-render-resources` changed signature.
+  fields (`WorldObject::new` fills in the former); `SceneBundle::from_quads`
+  refuses lit quads with `Error::InvalidValue`, and a host that rebuilds a scene
+  from another one's quads with it silently loses the bloom, grade and vignette,
+  so it uses `from_lit_quads`, `with_bloom`, `with_grade` and `with_vignette`;
+  and in `tilewright-render-resources`, `for_each_quad_pixel` and
+  `shade_quad_rgba8` changed signature, while `sample_frame_rgba8` and
+  `sample_quad_rgba8` take `&impl Texels`, so an `Arc<Rgba8Image>` needs an
+  explicit dereference.
 - `tilewright-ui` and `tilewright-app` change only their version.
 
 ### 0.4.0
