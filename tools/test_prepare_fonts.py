@@ -1,5 +1,6 @@
 """Additional preparation regressions; no test makes network requests."""
 import contextlib
+import http.client as http_client
 import importlib.util
 import io
 from pathlib import Path
@@ -65,10 +66,18 @@ class PreparationTests(unittest.TestCase):
                 pack.acquire(root / "download", manifest, expected, ShortRead())
 
     def test_a_busy_server_is_asked_again(self):
-        self.assertEqual(ask(http(503), urllib.error.URLError("reset"), TimeoutError(), "font"), ("font", [5, 15, 45], 0))
-        self.assertEqual(ask(http(429), "font"), ("font", [5], 0))
+        self.assertEqual(ask(http(503), urllib.error.URLError("refused"), ConnectionResetError(), "font"), ("font", [5, 15, 45], 0))
+        for busy in (http(429), TimeoutError(), http_client.RemoteDisconnected("closed")):
+            self.assertEqual(ask(busy, "font"), ("font", [5], 0))
 
-    def test_waiting_ends(self):
+    def test_waiting_ends_for_the_whole_pack(self):
+        waits = []
+        opener = prepare.PatientOpener(Script(http(503), "one", http(503), "two", http(503), "three", http(503), "four"), waits.append)
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual([opener.open("request", 30) for _ in range(3)], ["one", "two", "three"])
+            with self.assertRaises(urllib.error.HTTPError):
+                opener.open("request", 30)
+        self.assertEqual(waits, [5, 15, 45])
         last = http(503)
         self.assertEqual(ask(http(503), http(503), http(503), last, "font"), (last, [5, 15, 45], 1))
 

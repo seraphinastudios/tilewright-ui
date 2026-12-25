@@ -17,26 +17,24 @@ WAITS = (5, 15, 45)
 
 
 class PatientOpener:
-    """Asks again when the server is busy. Every other failure, and any wrong byte, still ends the download."""
+    """Asks a busy server again, three times in all. Every other answer, and any wrong byte, still ends the download."""
 
     def __init__(self, opener=None, sleep=time.sleep):
         self.opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
         self.sleep = sleep
+        self.waits = list(WAITS)
 
     def open(self, request, timeout):
-        for wait in WAITS:
+        while True:
             try:
                 return self.opener.open(request, timeout=timeout)
-            except urllib.error.HTTPError as error:
-                if error.code != 429 and error.code < 500:
+            except OSError as error:  # urllib's own errors, and connections that drop before an answer
+                answered = isinstance(error, urllib.error.HTTPError) and error.code != 429 and error.code < 500
+                if answered or not self.waits:
                     raise
-                reason = f"HTTP {error.code}"
-                error.close()
-            except (urllib.error.URLError, TimeoutError) as error:
-                reason = str(error)
-            print(f"font server: {reason}; asking again in {wait} s", file=sys.stderr)
+                wait = self.waits.pop(0)
+                print(f"font server: {error}; asking again in {wait} s", file=sys.stderr)
             self.sleep(wait)
-        return self.opener.open(request, timeout=timeout)
 
 
 def main():
