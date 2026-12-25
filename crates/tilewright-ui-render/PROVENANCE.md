@@ -1,6 +1,6 @@
 # Renderer adapter provenance
 
-The adapter targets `tilewright-render-ui =0.10.0` directly for shaping, bidi,
+The adapter targets `tilewright-render-ui =0.26.1` directly for shaping, bidi,
 grapheme geometry, rasterization and immutable ATX1 resources. It contains no
 second text engine. Font bytes remain explicit caller-owned inputs; no font
 assets, font discovery or downloads are included.
@@ -16,8 +16,8 @@ counts samples with the rule of the private `raster_samples` function in MIT
 arithmetic it follows so that the count equals what the scene limit charges.
 `tilewright-scene` 0.7.3 (renderer source release `v1.30.0`), 0.8.0
 (renderer source release `v1.39.0`), 0.9.0 (renderer source release
-`v1.45.0`) and 0.10.0 (renderer source release `v1.46.0`) leave that function
-unchanged.
+`v1.45.0`), 0.10.0 (renderer source release `v1.46.0`) and 0.26.1 (renderer
+source release `v1.60.0`) leave that function unchanged.
 Remaining adapter code was
 independently authored against public renderer and shared UI contracts. No
 Classic GPL or private game source, assets or markup were used.
